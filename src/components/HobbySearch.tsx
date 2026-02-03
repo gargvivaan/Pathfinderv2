@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { BookOpen, Loader2, Search, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { BookOpen, Loader2, Search, Sparkles, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { saveHobbyRoadmap } from "@/lib/storage/localStorage";
 import type { HobbyRoadmap } from "@/types/hobby";
@@ -38,27 +39,39 @@ export function HobbySearch() {
   const [hobby, setHobby] = useState("");
   const [level, setLevel] = useState<(typeof levels)[number] | undefined>(undefined);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (!hobby.trim()) return;
 
     setIsLoading(true);
+    setError(null);
     try {
-      const storedApiKey = typeof window !== "undefined" ? localStorage.getItem("pathfinder-api-key") : null;
+      let storedApiKey: string | null = null;
+      try {
+        storedApiKey = typeof window !== "undefined" ? localStorage.getItem("pathfinder-api-key") : null;
+      } catch {
+        // localStorage not available
+      }
       const response = await fetch("/api/hobby/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ hobby: hobby.trim(), level: level || undefined, apiKey: storedApiKey }),
       });
 
-      if (!response.ok) throw new Error("Generation failed");
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || errorData.error || "Generation failed");
+      }
 
       const data = (await response.json()) as HobbyRoadmap;
       saveHobbyRoadmap(data);
+      setIsLoading(false);
       router.push(`/hobby/${data.id}`);
     } catch (error) {
       console.error("Failed to generate roadmap:", error);
+      setError(error instanceof Error ? error.message : "Failed to generate roadmap. Please try again.");
       setIsLoading(false);
     }
   };
@@ -132,6 +145,55 @@ export function HobbySearch() {
               </SelectContent>
             </Select>
           </div>
+
+          {error && (
+            <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 animate-in slide-in-from-top-1">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
+                <div className="flex-1 space-y-3">
+                  <div>
+                    <p className="text-sm text-destructive font-semibold">😕 Couldn't create your roadmap</p>
+                    <p className="text-xs text-destructive/80 mt-1">{error}</p>
+                  </div>
+                  {error.includes("API key") ? (
+                    <div className="flex flex-wrap gap-2">
+                      <Button asChild variant="outline" size="sm" className="bg-background hover:bg-accent">
+                        <Link href="/settings">
+                          Add API Key
+                        </Link>
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        onClick={() => setError(null)}
+                      >
+                        Dismiss
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={handleSubmit}
+                        disabled={isLoading}
+                        className="bg-background hover:bg-accent"
+                      >
+                        Try Again
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        onClick={() => setError(null)}
+                      >
+                        Dismiss
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
           <Button
             type="submit"

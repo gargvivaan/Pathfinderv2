@@ -46,7 +46,9 @@ export function HobbyChat({ roadmap, onUpdateRoadmap }: HobbyChatProps) {
         setIsLoading(true);
 
         try {
-            const storedApiKey = localStorage.getItem("pathfinder-api-key");
+            const storedApiKey = typeof window !== "undefined" 
+                ? (() => { try { return localStorage.getItem("pathfinder-api-key"); } catch { return null; } })()
+                : null;
             const response = await fetch("/api/hobby/chat", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -90,6 +92,7 @@ export function HobbyChat({ roadmap, onUpdateRoadmap }: HobbyChatProps) {
                 onClick={() => setIsOpen(true)}
                 className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 animate-in fade-in zoom-in"
                 size="icon"
+                aria-label="Open hobby coach chat"
             >
                 <MessageSquare className="h-6 w-6" />
             </Button>
@@ -110,6 +113,7 @@ export function HobbyChat({ roadmap, onUpdateRoadmap }: HobbyChatProps) {
                     size="sm"
                     className="h-8 w-8 p-0"
                     onClick={() => setIsOpen(false)}
+                    aria-label="Close chat"
                 >
                     <X className="h-4 w-4" />
                 </Button>

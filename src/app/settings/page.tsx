@@ -92,7 +92,7 @@ export default function SettingsPage() {
             {/* Navigation */}
             <nav className="sticky top-0 z-50 border-b border-border/40 bg-background/80 backdrop-blur-xl">
                 <div className="mx-auto flex h-16 max-w-4xl items-center gap-4 px-6">
-                    <Button asChild variant="ghost" size="sm" className="gap-2">
+                    <Button asChild variant="ghost" size="sm" className="gap-2" aria-label="Back to home">
                         <Link href="/">
                             <ArrowLeft className="h-4 w-4" />
                             Back

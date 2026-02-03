@@ -49,6 +49,18 @@ export function ProgressCard({
 }: ProgressCardProps) {
   const colors = colorMap[accentColor];
 
+  // Get milestone message based on progress
+  const getMilestone = (progress: number) => {
+    if (progress >= 100) return { emoji: "🎉", text: "Complete!", color: "text-chart-2" };
+    if (progress >= 75) return { emoji: "🔥", text: "Almost there!", color: "text-chart-5" };
+    if (progress >= 50) return { emoji: "🎯", text: "Halfway!", color: "text-chart-3" };
+    if (progress >= 25) return { emoji: "💪", text: "Great start!", color: colors.text };
+    if (progress > 0) return { emoji: "🚀", text: "Let's go!", color: colors.text };
+    return null;
+  };
+
+  const milestone = getMilestone(progressValue);
+
   const content = (
     <Card className="group relative overflow-hidden border-border/60 bg-card/80 backdrop-blur-sm transition-smooth hover:border-border">
       {/* Decorative glow */}
@@ -80,11 +92,21 @@ export function ProgressCard({
         <div className="space-y-1">
           <div className="flex justify-between text-xs">
             <span className="text-muted-foreground">Progress</span>
-            <span className={`font-medium ${colors.text}`}>{progressValue}%</span>
+            <div className="flex items-center gap-1.5">
+              {milestone && (
+                <span className={`text-xs font-medium ${milestone.color} flex items-center gap-1`}>
+                  <span>{milestone.emoji}</span>
+                  <span>{milestone.text}</span>
+                </span>
+              )}
+              <span className={`font-medium ${colors.text}`}>{progressValue}%</span>
+            </div>
           </div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
             <div
-              className={`h-full rounded-full ${colors.bar} transition-all duration-500`}
+              className={`h-full rounded-full ${colors.bar} transition-all duration-500 ${
+                progressValue >= 100 ? "animate-pulse" : ""
+              }`}
               style={{ width: `${progressValue}%` }}
             />
           </div>

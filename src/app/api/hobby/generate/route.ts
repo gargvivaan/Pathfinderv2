@@ -29,8 +29,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // If no user-provided API key, return mock data
+    // If no user-provided API key, check if we have mock data for this hobby
     if (!apiKey) {
+      // Check if we have predefined mock data (not generic fallback)
+      if (!hasPredefinedMockData(hobby)) {
+        return NextResponse.json(
+          { 
+            error: "API key required",
+            message: "Please add your Google Gemini API key in Settings to generate a roadmap for this hobby. You can get a free API key at https://aistudio.google.com/app/apikey"
+          },
+          { status: 403 }
+        );
+      }
+      // Generate and return mock data for supported hobbies
       return NextResponse.json(generateMockRoadmap(hobby));
     }
 
@@ -69,9 +80,22 @@ export async function POST(request: NextRequest) {
 }
 
 /**
- * Generate mock roadmap data for development/demo
- * Uses progression-based tasks with contextual search queries (hobby + specific skill + level)
+ * Check if we have predefined mock data for a hobby (not generic fallback)
  */
+function hasPredefinedMockData(hobby: string): boolean {
+  const hobbyLower = hobby.toLowerCase();
+  const predefinedHobbies = ["guitar", "oil painting", "chess", "coding", "painting", "programming"];
+  
+  // Check exact match
+  if (predefinedHobbies.includes(hobbyLower)) {
+    return true;
+  }
+  
+  // Check partial matches
+  const matchedKey = predefinedHobbies.find(key => hobbyLower.includes(key) || key.includes(hobbyLower));
+  return !!matchedKey;
+}
+
 /**
  * Generate mock roadmap data for development/demo
  * Uses progression-based tasks with contextual search queries (hobby + specific skill + level)

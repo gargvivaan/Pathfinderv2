@@ -9,15 +9,22 @@ import {
   Dumbbell,
   Plus,
   Sparkles,
+  Settings,
+  Zap,
 } from "lucide-react";
 import { DailyChecklist } from "@/components/DailyChecklist";
 import { ProgressCard } from "@/components/ProgressCard";
+import { ApiKeyStatus } from "@/components/ApiKeyStatus";
+import { OnboardingBanner } from "@/components/OnboardingBanner";
 import { Button } from "@/components/ui/button";
 import {
   getActiveHobbyRoadmap,
   getActiveWorkoutPlan,
   getTodaysHobbyTasks,
   getTodaysWorkout,
+  getCurrentStreak,
+  getTotalCompletedTasks,
+  getTotalCompletedWorkouts,
 } from "@/lib/storage/localStorage";
 import type { HobbyRoadmap } from "@/types/hobby";
 import type { WorkoutPlan } from "@/types/workout";
@@ -26,12 +33,18 @@ export default function DashboardPage() {
   const [activeHobby, setActiveHobby] = useState<HobbyRoadmap | null>(null);
   const [activeWorkout, setActiveWorkout] = useState<WorkoutPlan | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [stats, setStats] = useState({ streak: 0, tasks: 0, workouts: 0 });
 
   useEffect(() => {
     const hobby = getActiveHobbyRoadmap();
     const workout = getActiveWorkoutPlan();
     setActiveHobby(hobby);
     setActiveWorkout(workout);
+    setStats({
+      streak: getCurrentStreak(),
+      tasks: getTotalCompletedTasks(),
+      workouts: getTotalCompletedWorkouts(),
+    });
     setIsLoading(false);
   }, []);
 
@@ -90,6 +103,9 @@ export default function DashboardPage() {
   const workoutProgress = getWorkoutProgress();
   return (
     <div className="min-h-screen">
+      {/* Onboarding Banner */}
+      <OnboardingBanner />
+      
       {/* Navigation */}
       <nav className="sticky top-0 z-50 border-b border-border/40 bg-background/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
@@ -100,8 +116,14 @@ export default function DashboardPage() {
             <span className="text-lg font-semibold tracking-tight">Pathfinder</span>
           </Link>
           <div className="flex items-center gap-2">
+            <ApiKeyStatus />
             <Button asChild variant="ghost" size="sm">
               <Link href="/">Home</Link>
+            </Button>
+            <Button asChild variant="ghost" size="sm" aria-label="Open settings">
+              <Link href="/settings">
+                <Settings className="h-4 w-4" />
+              </Link>
             </Button>
             <Button asChild variant="secondary" size="sm" className="gap-2">
               <Link href="/">
@@ -150,19 +172,28 @@ export default function DashboardPage() {
               href={`/hobby/${activeHobby.id}`}
             />
           ) : (
-            <div className="rounded-xl border border-border/60 bg-card/80 p-6 backdrop-blur-sm">
-              <div className="flex flex-col items-center justify-center gap-3 py-8 text-center">
-                <BookOpen className="h-8 w-8 text-muted-foreground" />
+            <div className="group relative overflow-hidden rounded-xl border border-border/60 bg-card/80 p-6 backdrop-blur-sm transition-all hover:border-primary/30">
+              <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-primary/5 blur-3xl transition-all duration-500 group-hover:scale-150" />
+              <div className="relative flex flex-col items-center justify-center gap-4 py-8 text-center">
+                <div className="rounded-full bg-primary/10 p-4 ring-1 ring-primary/20">
+                  <BookOpen className="h-8 w-8 text-primary" />
+                </div>
                 <div>
-                  <h3 className="font-semibold">No Active Hobby</h3>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    Start learning a new hobby to track your progress
+                  <h3 className="font-semibold text-lg">Start Your Learning Journey</h3>
+                  <p className="text-sm text-muted-foreground mt-2 max-w-sm">
+                    Get a structured 12-week roadmap for any hobby. Track your progress, complete daily tasks, and master new skills.
                   </p>
                 </div>
-                <Button asChild size="sm" className="gap-2 mt-2">
+                <div className="flex flex-wrap gap-2 justify-center mt-2">
+                  <span className="text-xs bg-primary/10 text-primary px-3 py-1 rounded-full">🎸 Guitar</span>
+                  <span className="text-xs bg-primary/10 text-primary px-3 py-1 rounded-full">🎨 Painting</span>
+                  <span className="text-xs bg-primary/10 text-primary px-3 py-1 rounded-full">♟️ Chess</span>
+                  <span className="text-xs bg-primary/10 text-primary px-3 py-1 rounded-full">💻 Coding</span>
+                </div>
+                <Button asChild size="default" className="gap-2 mt-2">
                   <Link href="/">
-                    <BookOpen className="h-4 w-4" />
-                    New Hobby
+                    <Sparkles className="h-4 w-4" />
+                    Create Hobby Roadmap
                   </Link>
                 </Button>
               </div>
@@ -181,19 +212,27 @@ export default function DashboardPage() {
               href={`/workout?id=${activeWorkout.id}`}
             />
           ) : (
-            <div className="rounded-xl border border-border/60 bg-card/80 p-6 backdrop-blur-sm">
-              <div className="flex flex-col items-center justify-center gap-3 py-8 text-center">
-                <Dumbbell className="h-8 w-8 text-muted-foreground" />
+            <div className="group relative overflow-hidden rounded-xl border border-border/60 bg-card/80 p-6 backdrop-blur-sm transition-all hover:border-chart-3/30">
+              <div className="absolute -left-10 -bottom-10 h-32 w-32 rounded-full bg-chart-3/5 blur-3xl transition-all duration-500 group-hover:scale-150" />
+              <div className="relative flex flex-col items-center justify-center gap-4 py-8 text-center">
+                <div className="rounded-full bg-chart-3/10 p-4 ring-1 ring-chart-3/20">
+                  <Dumbbell className="h-8 w-8 text-chart-3" />
+                </div>
                 <div>
-                  <h3 className="font-semibold">No Active Workout</h3>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    Create a workout plan to start training
+                  <h3 className="font-semibold text-lg">Build Your Workout Plan</h3>
+                  <p className="text-sm text-muted-foreground mt-2 max-w-sm">
+                    Get a personalized training program adapted to your goals, experience level, and available equipment.
                   </p>
                 </div>
-                <Button asChild size="sm" className="gap-2 mt-2">
+                <div className="flex flex-wrap gap-2 justify-center mt-2">
+                  <span className="text-xs bg-chart-3/10 text-chart-3 px-3 py-1 rounded-full">💪 Muscle</span>
+                  <span className="text-xs bg-chart-3/10 text-chart-3 px-3 py-1 rounded-full">🏃 Cardio</span>
+                  <span className="text-xs bg-chart-3/10 text-chart-3 px-3 py-1 rounded-full">🧘 Flexibility</span>
+                </div>
+                <Button asChild size="default" className="gap-2 mt-2 bg-chart-3 hover:bg-chart-3/90 text-background">
                   <Link href="/">
-                    <Dumbbell className="h-4 w-4" />
-                    New Workout
+                    <Zap className="h-4 w-4" />
+                    Generate Workout Plan
                   </Link>
                 </Button>
               </div>
@@ -288,9 +327,9 @@ export default function DashboardPage() {
         <section className="animate-slide-up delay-300">
           <div className="grid gap-4 sm:grid-cols-3">
             {[
-              { label: "Current Streak", value: "5 days", icon: "🔥" },
-              { label: "Tasks Completed", value: "23", icon: "✅" },
-              { label: "Workouts Done", value: "8", icon: "💪" },
+              { label: "Current Streak", value: `${stats.streak} ${stats.streak === 1 ? 'task' : 'tasks'}`, icon: "🔥" },
+              { label: "Tasks Completed", value: stats.tasks.toString(), icon: "✅" },
+              { label: "Workouts Done", value: stats.workouts.toString(), icon: "💪" },
             ].map((stat) => (
               <div
                 key={stat.label}

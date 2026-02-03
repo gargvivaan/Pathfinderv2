@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -15,6 +15,8 @@ import {
   RefreshCw,
   Target,
   Zap,
+  AlertCircle,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,8 +24,10 @@ import {
   getActiveWorkoutPlan,
   getWorkoutPlan,
   saveWorkoutPlan,
+  deleteWorkoutPlan,
 } from "@/lib/storage/localStorage";
 import type { Exercise, WorkoutPlan } from "@/types/workout";
+import { WorkoutSkeletonLoader } from "@/components/SkeletonLoader";
 
 const dayEmojis: Record<string, string> = {
   Monday: "💪",
@@ -37,10 +41,13 @@ const dayEmojis: Record<string, string> = {
 
 export default function WorkoutClient() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const [plan, setPlan] = useState<WorkoutPlan | null>(null);
   const [selectedDay, setSelectedDay] = useState<string>("Monday");
   const [isLoading, setIsLoading] = useState(true);
   const [isProgressing, setIsProgressing] = useState(false);
+  const [progressError, setProgressError] = useState<string | null>(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   useEffect(() => {
     const id = searchParams.get("id");
@@ -84,20 +91,26 @@ export default function WorkoutClient() {
     if (!plan) return;
 
     setIsProgressing(true);
+    setProgressError(null);
     try {
+      const storedApiKey = typeof window !== "undefined" ? localStorage.getItem("pathfinder-api-key") : null;
       const response = await fetch("/api/workout/progress", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan }),
+        body: JSON.stringify({ plan, apiKey: storedApiKey }),
       });
 
-      if (!response.ok) throw new Error("Progression failed");
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || errorData.error || "Progression failed");
+      }
 
       const updatedPlan = (await response.json()) as WorkoutPlan;
       setPlan(updatedPlan);
       saveWorkoutPlan(updatedPlan);
     } catch (error) {
       console.error("Failed to progress:", error);
+      setProgressError(error instanceof Error ? error.message : "Failed to generate next week's plan. Please try again.");
     } finally {
       setIsProgressing(false);
     }
@@ -114,18 +127,17 @@ export default function WorkoutClient() {
     };
   };
 
+  const handleDelete = () => {
+    if (!plan) return;
+    deleteWorkoutPlan(plan.id);
+    router.push("/dashboard");
+  };
+
   const selectedDayData = plan?.weeklySchedule.find((d) => d.day === selectedDay);
   const stats = getCompletionStats();
 
   if (isLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="flex items-center gap-3 text-muted-foreground">
-          <Dumbbell className="h-5 w-5 animate-pulse" />
-          Loading workout...
-        </div>
-      </div>
-    );
+    return <WorkoutSkeletonLoader />;
   }
 
   if (!plan) {
@@ -144,7 +156,7 @@ export default function WorkoutClient() {
       <nav className="sticky top-0 z-50 border-b border-border/40 bg-background/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
           <div className="flex items-center gap-4">
-            <Button asChild variant="ghost" size="sm" className="gap-2">
+            <Button asChild variant="ghost" size="sm" className="gap-2" aria-label="Back to dashboard">
               <Link href="/dashboard">
                 <ArrowLeft className="h-4 w-4" />
                 Back
@@ -158,12 +170,52 @@ export default function WorkoutClient() {
               <span className="font-medium">{plan.goal} Training</span>
             </div>
           </div>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Calendar className="h-4 w-4" />
-            Week {plan.weekNumber}
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground flex items-center gap-2">
+              <Calendar className="h-4 w-4" />
+              Week {plan.weekNumber}
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-destructive hover:text-destructive hover:bg-destructive/10"
+              onClick={() => setShowDeleteConfirm(true)}
+              aria-label="Delete workout plan"
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
           </div>
         </div>
       </nav>
+
+      {/* Delete Confirmation Dialog */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm">
+          <div className="mx-4 w-full max-w-md rounded-xl border border-border/60 bg-card p-6 shadow-2xl animate-in fade-in zoom-in">
+            <h3 className="text-lg font-semibold">Delete Workout Plan?</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Are you sure you want to delete this workout plan? This action cannot be undone.
+            </p>
+            <div className="mt-6 flex gap-3">
+              <Button
+                variant="outline"
+                onClick={() => setShowDeleteConfirm(false)}
+                className="flex-1"
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={handleDelete}
+                className="flex-1 gap-2"
+              >
+                <Trash2 className="h-4 w-4" />
+                Delete
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-6 py-10">
         <header className="animate-fade-in">
@@ -205,25 +257,44 @@ export default function WorkoutClient() {
             )}
           </div>
 
-          <Button
-            onClick={handleProgressiveOverload}
-            disabled={isProgressing}
-            variant="outline"
-            className="gap-2"
-          >
-            {isProgressing ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Generating...
-              </>
-            ) : (
-              <>
-                <ArrowRight className="h-4 w-4" />
-                Next Week
-                <Zap className="h-4 w-4 text-chart-3" />
-              </>
+          <div className="flex flex-col gap-2">
+            {progressError && (
+              <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 animate-in slide-in-from-top-1">
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="text-xs text-destructive font-medium">{progressError}</p>
+                    {progressError.includes("API key") && (
+                      <Button asChild variant="outline" size="sm" className="mt-2 h-7 text-xs">
+                        <Link href="/settings">
+                          Go to Settings
+                        </Link>
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
             )}
-          </Button>
+            <Button
+              onClick={handleProgressiveOverload}
+              disabled={isProgressing}
+              variant="outline"
+              className="gap-2"
+            >
+              {isProgressing ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Generating...
+                </>
+              ) : (
+                <>
+                  <ArrowRight className="h-4 w-4" />
+                  Next Week
+                  <Zap className="h-4 w-4 text-chart-3" />
+                </>
+              )}
+            </Button>
+          </div>
         </section>
 
         <section className="flex gap-2 overflow-x-auto pb-2 animate-slide-up delay-200">

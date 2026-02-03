@@ -15,7 +15,13 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 export function useTheme() {
     const context = useContext(ThemeContext);
     if (!context) {
-        throw new Error("useTheme must be used within a ThemeProvider");
+        // Return default values during SSR/static generation
+        return {
+            theme: "dark" as const,
+            accentColor: "purple" as const,
+            setTheme: () => {},
+            setAccentColor: () => {},
+        };
     }
     return context;
 }

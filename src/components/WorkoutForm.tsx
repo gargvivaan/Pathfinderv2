@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   Dumbbell,
   HeartPulse,
@@ -9,6 +10,7 @@ import {
   Sparkles,
   StretchHorizontal,
   Zap,
+  AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { saveWorkoutPlan } from "@/lib/storage/localStorage";
@@ -46,6 +48,7 @@ export function WorkoutForm() {
   const [level, setLevel] = useState<(typeof levels)[number]>("Beginner");
   const [equipment, setEquipment] = useState<string[]>(["Bodyweight Only"]);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const toggleEquipment = (item: string) => {
     setEquipment((prev) =>
@@ -55,25 +58,37 @@ export function WorkoutForm() {
     );
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (equipment.length === 0) return;
 
     setIsLoading(true);
+    setError(null);
     try {
+      let storedApiKey: string | null = null;
+      try {
+        storedApiKey = typeof window !== "undefined" ? localStorage.getItem("pathfinder-api-key") : null;
+      } catch {
+        // localStorage not available
+      }
       const response = await fetch("/api/workout/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ goal, level, equipment }),
+        body: JSON.stringify({ goal, level, equipment, apiKey: storedApiKey }),
       });
 
-      if (!response.ok) throw new Error("Generation failed");
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || errorData.error || "Generation failed");
+      }
 
       const data = (await response.json()) as WorkoutPlan;
       saveWorkoutPlan(data);
+      setIsLoading(false);
       router.push(`/workout?id=${data.id}`);
     } catch (error) {
       console.error("Failed to generate workout:", error);
+      setError(error instanceof Error ? error.message : "Failed to generate workout plan. Please try again.");
       setIsLoading(false);
     }
   };
@@ -184,6 +199,55 @@ export function WorkoutForm() {
               })}
             </div>
           </div>
+
+          {error && (
+            <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 animate-in slide-in-from-top-1">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
+                <div className="flex-1 space-y-3">
+                  <div>
+                    <p className="text-sm text-destructive font-semibold">😓 Couldn't create your workout</p>
+                    <p className="text-xs text-destructive/80 mt-1">{error}</p>
+                  </div>
+                  {error.includes("API key") ? (
+                    <div className="flex flex-wrap gap-2">
+                      <Button asChild variant="outline" size="sm" className="bg-background hover:bg-accent">
+                        <Link href="/settings">
+                          Add API Key
+                        </Link>
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        onClick={() => setError(null)}
+                      >
+                        Dismiss
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={handleSubmit}
+                        disabled={isLoading}
+                        className="bg-background hover:bg-accent"
+                      >
+                        Try Again
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        onClick={() => setError(null)}
+                      >
+                        Dismiss
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
           <Button
             type="submit"

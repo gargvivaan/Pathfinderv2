@@ -248,6 +248,69 @@ export function deleteWorkoutPlan(id: string): void {
   }
 }
 
+// ============ STATS TRACKING ============
+
+/**
+ * Get total completed tasks count across all hobbies
+ */
+export function getTotalCompletedTasks(): number {
+  const roadmaps = getAllHobbyRoadmaps();
+  let count = 0;
+  
+  roadmaps.forEach((roadmap) => {
+    roadmap.levels.forEach((level) => {
+      level.weeks.forEach((week) => {
+        count += week.dailyTasks.filter((task) => task.completed).length;
+      });
+    });
+  });
+  
+  return count;
+}
+
+/**
+ * Get total completed workouts count
+ */
+export function getTotalCompletedWorkouts(): number {
+  const plans = getAllWorkoutPlans();
+  let count = 0;
+  
+  plans.forEach((plan) => {
+    count += plan.weeklySchedule.filter((day) => day.completed && day.exercises.length > 0).length;
+  });
+  
+  return count;
+}
+
+/**
+ * Get current streak (consecutive days with completed tasks)
+ */
+export function getCurrentStreak(): number {
+  // For simplicity, we'll calculate streak based on completed hobby tasks
+  // In a real app, this would track daily completion dates
+  const roadmaps = getAllHobbyRoadmaps();
+  if (roadmaps.length === 0) return 0;
+  
+  // Count consecutive completed tasks in current roadmap
+  const activeRoadmap = roadmaps[roadmaps.length - 1];
+  let streak = 0;
+  
+  for (const level of activeRoadmap.levels) {
+    for (const week of level.weeks) {
+      for (const task of week.dailyTasks) {
+        if (task.completed) {
+          streak++;
+        } else {
+          // For now, return the count (in production, this would check dates)
+          return streak;
+        }
+      }
+    }
+  }
+  
+  return streak;
+}
+
 // ============ UTILITY FUNCTIONS ============
 
 /**

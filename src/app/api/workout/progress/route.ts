@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { generateWithGemini, isGeminiKeyConfigured } from "@/lib/ai/gemini";
+import { generateWithGemini } from "@/lib/ai/gemini";
 import {
   PROGRESSIVE_OVERLOAD_SYSTEM_PROMPT,
   generateProgressiveOverloadPrompt,
@@ -8,6 +8,7 @@ import type { WorkoutPlan, WorkoutDay } from "@/types/workout";
 
 interface ProgressRequest {
   plan: WorkoutPlan;
+  apiKey?: string;
 }
 
 interface GeneratedProgressData {
@@ -18,7 +19,7 @@ export async function POST(request: NextRequest) {
   try {
     // Parse request body
     const body = (await request.json()) as ProgressRequest;
-    const { plan } = body;
+    const { plan, apiKey } = body;
 
     if (!plan || !plan.weeklySchedule) {
       return NextResponse.json(
@@ -27,13 +28,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check if API key is configured
-    if (!isGeminiKeyConfigured()) {
-      // Return mock progressed data
-      return NextResponse.json(generateMockProgress(plan));
+    // Require API key for workout progression
+    if (!apiKey) {
+      return NextResponse.json(
+        { 
+          error: "API key required",
+          message: "Please add your Google Gemini API key in Settings to generate the next week's workout plan. You can get a free API key at https://aistudio.google.com/app/apikey"
+        },
+        { status: 403 }
+      );
     }
 
-    // Generate progressed workout with Gemini
+    // Generate progressed workout with Gemini using user's API key
     const currentPlanJson = JSON.stringify(
       { weeklySchedule: plan.weeklySchedule },
       null,
@@ -46,13 +52,19 @@ export async function POST(request: NextRequest) {
 
     const result = await generateWithGemini<GeneratedProgressData>(
       PROGRESSIVE_OVERLOAD_SYSTEM_PROMPT,
-      userPrompt
+      userPrompt,
+      { apiKey }
     );
 
     if (!result.success || !result.data) {
       console.error("Gemini progression failed:", result.error);
-      // Fall back to mock progression
-      return NextResponse.json(generateMockProgress(plan));
+      return NextResponse.json(
+        { 
+          error: "Progression failed",
+          message: result.error || "Failed to generate next week's plan. Please check your API key and try again."
+        },
+        { status: 500 }
+      );
     }
 
     // Build the updated workout plan
@@ -73,66 +85,4 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
-}
-
-/**
- * Generate mock progression for development/demo
- */
-function generateMockProgress(plan: WorkoutPlan): WorkoutPlan {
-  const progressedSchedule = plan.weeklySchedule.map((day) => {
-    if (day.exercises.length === 0) {
-      return { ...day, completed: false };
-    }
-
-    const progressedExercises = day.exercises.map((exercise) => {
-      const newExercise = { ...exercise };
-
-      // Add reps if it's a rep-based exercise
-      if (exercise.reps && !exercise.reps.includes("sec")) {
-        const repParts = exercise.reps.split("-");
-        if (repParts.length === 2) {
-          const low = parseInt(repParts[0]) + 1;
-          const high = parseInt(repParts[1]) + 1;
-          newExercise.reps = `${low}-${high}`;
-        } else if (repParts.length === 1) {
-          const current = parseInt(repParts[0]);
-          if (!isNaN(current)) {
-            newExercise.reps = `${current + 2}`;
-          }
-        }
-      }
-
-      // Reduce rest time slightly
-      if (exercise.rest) {
-        const restSeconds = parseInt(exercise.rest);
-        if (!isNaN(restSeconds) && restSeconds > 30) {
-          newExercise.rest = `${restSeconds - 5}s`;
-        }
-      }
-
-      // Add a set every other week
-      if (plan.weekNumber % 2 === 0 && exercise.sets && exercise.sets < 5) {
-        newExercise.sets = exercise.sets + 1;
-      }
-
-      // Add progression note
-      newExercise.notes = exercise.notes
-        ? `${exercise.notes} (Week ${plan.weekNumber + 1} progression)`
-        : `Week ${plan.weekNumber + 1} progression - aim for higher intensity`;
-
-      return newExercise;
-    });
-
-    return {
-      ...day,
-      exercises: progressedExercises,
-      completed: false,
-    };
-  });
-
-  return {
-    ...plan,
-    weeklySchedule: progressedSchedule,
-    weekNumber: plan.weekNumber + 1,
-  };
 }

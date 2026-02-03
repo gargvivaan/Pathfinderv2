@@ -1,12 +1,17 @@
 import Link from "next/link";
 import { HobbySearch } from "@/components/HobbySearch";
 import { WorkoutForm } from "@/components/WorkoutForm";
+import { ApiKeyStatus } from "@/components/ApiKeyStatus";
+import { OnboardingBanner } from "@/components/OnboardingBanner";
 import { Compass, LayoutDashboard, Settings, Sparkles, Target, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function Home() {
   return (
     <div className="min-h-screen">
+      {/* Onboarding Banner */}
+      <OnboardingBanner />
+      
       {/* Navigation */}
       <nav className="sticky top-0 z-50 border-b border-border/40 bg-background/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
@@ -17,7 +22,8 @@ export default function Home() {
             <span className="text-lg font-semibold tracking-tight">Pathfinder</span>
           </div>
           <div className="flex items-center gap-2">
-            <Button asChild variant="ghost" size="sm">
+            <ApiKeyStatus />
+            <Button asChild variant="ghost" size="sm" aria-label="Open settings">
               <Link href="/settings">
                 <Settings className="h-4 w-4" />
               </Link>
