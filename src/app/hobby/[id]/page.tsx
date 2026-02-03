@@ -23,6 +23,7 @@ import {
   saveHobbyRoadmap,
 } from "@/lib/storage/localStorage";
 import type { HobbyRoadmap, Week, DailyTask, Resource } from "@/types/hobby";
+import { HobbyChat } from "@/components/HobbyChat";
 
 export default function HobbyPage() {
   const params = useParams();
@@ -184,11 +185,10 @@ export default function HobbyPage() {
           {roadmap.levels.map((level, levelIndex) => (
             <button
               key={level.name}
-              className={`shrink-0 rounded-lg border px-4 py-2 text-sm font-medium transition-smooth ${
-                levelIndex === (currentInfo?.levelIndex || 0)
-                  ? "border-primary/50 bg-primary/10 text-foreground"
-                  : "border-border/60 bg-background/50 text-muted-foreground hover:border-border hover:text-foreground"
-              }`}
+              className={`shrink-0 rounded-lg border px-4 py-2 text-sm font-medium transition-smooth ${levelIndex === (currentInfo?.levelIndex || 0)
+                ? "border-primary/50 bg-primary/10 text-foreground"
+                : "border-border/60 bg-background/50 text-muted-foreground hover:border-border hover:text-foreground"
+                }`}
             >
               {level.name}
               <span className="ml-2 text-xs opacity-60">
@@ -214,9 +214,8 @@ export default function HobbyPage() {
                 return (
                   <Card
                     key={week.weekNumber}
-                    className={`overflow-hidden border-border/60 bg-card/80 backdrop-blur-sm transition-all ${
-                      isCurrent ? "ring-1 ring-primary/30" : ""
-                    }`}
+                    className={`overflow-hidden border-border/60 bg-card/80 backdrop-blur-sm transition-all ${isCurrent ? "ring-1 ring-primary/30" : ""
+                      }`}
                   >
                     <CardHeader
                       className="cursor-pointer"
@@ -281,6 +280,12 @@ export default function HobbyPage() {
           ))}
         </section>
       </main>
+
+      {/* Chatbot */}
+      <HobbyChat roadmap={roadmap} onUpdateRoadmap={(newRoadmap) => {
+        setRoadmap(newRoadmap);
+        saveHobbyRoadmap(newRoadmap);
+      }} />
     </div>
   );
 }
@@ -294,11 +299,10 @@ interface TaskCardProps {
 function TaskCard({ task, onToggle, onOpenResource }: TaskCardProps) {
   return (
     <div
-      className={`rounded-lg border p-4 transition-smooth ${
-        task.completed
-          ? "border-border/40 bg-muted/30"
-          : "border-border/60 bg-background/50 hover:bg-background/80"
-      }`}
+      className={`rounded-lg border p-4 transition-smooth ${task.completed
+        ? "border-border/40 bg-muted/30"
+        : "border-border/60 bg-background/50 hover:bg-background/80"
+        }`}
     >
       <div className="flex items-start gap-3">
         <Checkbox
@@ -312,16 +316,14 @@ function TaskCard({ task, onToggle, onOpenResource }: TaskCardProps) {
             <div>
               <Label
                 htmlFor={`task-${task.progression}`}
-                className={`cursor-pointer text-sm font-medium ${
-                  task.completed ? "text-muted-foreground line-through" : ""
-                }`}
+                className={`cursor-pointer text-sm font-medium ${task.completed ? "text-muted-foreground line-through" : ""
+                  }`}
               >
                 Progression {task.progression}: {task.title}
               </Label>
               <p
-                className={`mt-1 text-sm ${
-                  task.completed ? "text-muted-foreground/60" : "text-muted-foreground"
-                }`}
+                className={`mt-1 text-sm ${task.completed ? "text-muted-foreground/60" : "text-muted-foreground"
+                  }`}
               >
                 {task.description}
               </p>
@@ -335,31 +337,29 @@ function TaskCard({ task, onToggle, onOpenResource }: TaskCardProps) {
               <div className="space-y-2">
                 {task.resources.map((resource, idx) => {
                   const canOpen = (resource.url || resource.query) && resource.type !== "practice";
-                  const resourceTitle = resource.title || 
+                  const resourceTitle = resource.title ||
                     (resource.type === "youtube" ? "Watch Tutorial" :
-                     resource.type === "article" ? "Read Article" :
-                     resource.type === "website" ? "Visit Website" :
-                     resource.type === "course" ? "View Course" :
-                     "Practice");
-                  
+                      resource.type === "article" ? "Read Article" :
+                        resource.type === "website" ? "Visit Website" :
+                          resource.type === "course" ? "View Course" :
+                            "Practice");
+
                   return (
                     <button
                       key={idx}
                       onClick={() => canOpen && onOpenResource(resource)}
                       disabled={!canOpen}
-                      className={`w-full flex items-start gap-3 rounded-lg border px-3 py-2.5 text-xs transition-smooth text-left ${
-                        canOpen ? "cursor-pointer" : "cursor-default"
-                      } ${
-                        resource.type === "youtube"
+                      className={`w-full flex items-start gap-3 rounded-lg border px-3 py-2.5 text-xs transition-smooth text-left ${canOpen ? "cursor-pointer" : "cursor-default"
+                        } ${resource.type === "youtube"
                           ? "border border-red-500/20 bg-red-500/10 text-red-400 hover:bg-red-500/20 hover:border-red-500/30"
                           : resource.type === "article"
-                          ? "border border-blue-500/20 bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 hover:border-blue-500/30"
-                          : resource.type === "website"
-                          ? "border border-purple-500/20 bg-purple-500/10 text-purple-400 hover:bg-purple-500/20 hover:border-purple-500/30"
-                          : resource.type === "course"
-                          ? "border border-green-500/20 bg-green-500/10 text-green-400 hover:bg-green-500/20 hover:border-green-500/30"
-                          : "border border-chart-2/20 bg-chart-2/10 text-chart-2"
-                      }`}
+                            ? "border border-blue-500/20 bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 hover:border-blue-500/30"
+                            : resource.type === "website"
+                              ? "border border-purple-500/20 bg-purple-500/10 text-purple-400 hover:bg-purple-500/20 hover:border-purple-500/30"
+                              : resource.type === "course"
+                                ? "border border-green-500/20 bg-green-500/10 text-green-400 hover:bg-green-500/20 hover:border-green-500/30"
+                                : "border border-chart-2/20 bg-chart-2/10 text-chart-2"
+                        }`}
                     >
                       {resource.type === "youtube" ? (
                         <Play className="h-4 w-4 shrink-0 mt-0.5" />

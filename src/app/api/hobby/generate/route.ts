@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { generateWithGemini, isGeminiKeyConfigured } from "@/lib/ai/gemini";
+import { generateWithGemini } from "@/lib/ai/gemini";
 import {
   HOBBY_ROADMAP_SYSTEM_PROMPT,
   generateHobbyUserPrompt,
@@ -9,6 +9,7 @@ import type { HobbyRoadmap, Level, LevelName } from "@/types/hobby";
 interface GenerateHobbyRequest {
   hobby: string;
   level?: LevelName;
+  apiKey?: string;
 }
 
 interface GeneratedRoadmapData {
@@ -19,7 +20,7 @@ export async function POST(request: NextRequest) {
   try {
     // Parse request body
     const body = (await request.json()) as GenerateHobbyRequest;
-    const { hobby, level } = body;
+    const { hobby, level, apiKey } = body;
 
     if (!hobby || typeof hobby !== "string" || hobby.trim().length === 0) {
       return NextResponse.json(
@@ -28,17 +29,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check if API key is configured
-    if (!isGeminiKeyConfigured()) {
-      // Return mock data for development/demo purposes
+    // If no user-provided API key, return mock data
+    if (!apiKey) {
       return NextResponse.json(generateMockRoadmap(hobby));
     }
 
-    // Generate roadmap with Gemini
+    // Generate roadmap with Gemini using user's API key
     const userPrompt = generateHobbyUserPrompt(hobby.trim(), level);
     const result = await generateWithGemini<GeneratedRoadmapData>(
       HOBBY_ROADMAP_SYSTEM_PROMPT,
-      userPrompt
+      userPrompt,
+      { apiKey }
     );
 
     if (!result.success || !result.data) {
@@ -71,34 +72,155 @@ export async function POST(request: NextRequest) {
  * Generate mock roadmap data for development/demo
  * Uses progression-based tasks with contextual search queries (hobby + specific skill + level)
  */
+/**
+ * Generate mock roadmap data for development/demo
+ * Uses progression-based tasks with contextual search queries (hobby + specific skill + level)
+ */
 function generateMockRoadmap(hobby: string): HobbyRoadmap {
   const hobbyLower = hobby.toLowerCase();
   const levelLower = (name: string) => name.toLowerCase();
 
-  // Each skill = exact task. Query uses THIS task's skill, not a generic one.
-  const beginnerSkills = [
-    "Equipment and setup",
-    "Basic brush strokes",
-    "Color mixing fundamentals",
-    "Form and composition",
-    "First practice project",
-  ];
+  // Define skills for different hobbies
+  const skillSets: Record<string, { beginner: string[], intermediate: string[], pro: string[] } | string> = {
+    "guitar": {
+      beginner: [
+        "Holding the guitar and pick",
+        "Basic open chords (A, E, D)",
+        "Strumming patterns",
+        "Reading tablature",
+        "First simple song",
+      ],
+      intermediate: [
+        "Barre chords",
+        "Major and minor scales",
+        "Fingerpicking basics",
+        "Hammer-ons and pull-offs",
+        "Improvisation basics",
+      ],
+      pro: [
+        "Advanced music theory",
+        "Complex solos and shredding",
+        "Modal playing",
+        "Composition and songwriting",
+        "Performance techniques",
+      ],
+    },
+    "oil painting": {
+      beginner: [
+        "Equipment and setup",
+        "Basic brush strokes",
+        "Color mixing fundamentals",
+        "Form and composition",
+        "First practice project",
+      ],
+      intermediate: [
+        "Intermediate techniques",
+        "Combining skills",
+        "Common mistakes to avoid",
+        "Speed and efficiency",
+        "Intermediate showcase project",
+      ],
+      pro: [
+        "Advanced techniques",
+        "Personal style development",
+        "Troubleshooting and refinement",
+        "Mastery concepts",
+        "Final showcase project",
+      ],
+    },
+    "chess": {
+      beginner: [
+        "Board setup and piece movement",
+        "Basic rules and value of pieces",
+        "Checkmate patterns",
+        "Opening principles",
+        "Basic tactics (fork, pin, skewer)",
+      ],
+      intermediate: [
+        "Intermediate tactics and combinations",
+        "Positional understanding",
+        "Endgame basics",
+        "Analyzing your games",
+        "Opening repertoire",
+      ],
+      pro: [
+        "Advanced strategic concepts",
+        "Complex endgame theory",
+        "Grandmaster game analysis",
+        "Calculation and visualization",
+        "Tournament preparation",
+      ],
+    },
+    "coding": {
+      beginner: [
+        "Setting up development environment",
+        "Variables and data types",
+        "Control flow (loops, conditionals)",
+        "Functions and modularity",
+        "First script project",
+      ],
+      intermediate: [
+        "Object-oriented programming",
+        "Data structures and algorithms",
+        "Working with APIs",
+        "Version control (Git)",
+        "Building a small application",
+      ],
+      pro: [
+        "System design and architecture",
+        "Advanced algorithms",
+        "Performance optimization",
+        "Security best practices",
+        "Deploying scalable applications",
+      ],
+    },
+    // Add aliases
+    "painting": "oil painting",
+    "programming": "coding",
+  };
 
-  const intermediateSkills = [
-    "Intermediate techniques",
-    "Combining skills",
-    "Common mistakes to avoid",
-    "Speed and efficiency",
-    "Intermediate showcase project",
-  ];
+  // Resolve skill set
+  let selectedSkills = skillSets[hobbyLower];
 
-  const proSkills = [
-    "Advanced techniques",
-    "Personal style development",
-    "Troubleshooting and refinement",
-    "Mastery concepts",
-    "Final showcase project",
-  ];
+  // Handle aliases or partial matches if exact match fails
+  if (!selectedSkills) {
+    const matchedKey = Object.keys(skillSets).find(key => hobbyLower.includes(key) || key.includes(hobbyLower));
+    if (matchedKey) {
+      const value = skillSets[matchedKey];
+      if (typeof value === 'string') {
+        selectedSkills = skillSets[value];
+      } else {
+        selectedSkills = value;
+      }
+    }
+  }
+
+  // Fallback if no match found
+  if (!selectedSkills) {
+    selectedSkills = {
+      beginner: [
+        `Basics of ${hobby}`,
+        `Essential tools for ${hobby}`,
+        `First steps in ${hobby}`,
+        `Foundational techniques`,
+        `Simple ${hobby} project`,
+      ],
+      intermediate: [
+        `Intermediate ${hobby} concepts`,
+        `Refining your technique`,
+        `Common challenges in ${hobby}`,
+        `Increasing complexity`,
+        `Intermediate ${hobby} project`,
+      ],
+      pro: [
+        `Advanced ${hobby} mastery`,
+        `Professional techniques`,
+        `Developing unique style`,
+        `Complex ${hobby} challenges`,
+        `Masterpiece project`,
+      ],
+    };
+  }
 
   const createTasks = (skills: string[], levelName: string) =>
     skills.map((skill, i) => {
@@ -107,7 +229,7 @@ function generateMockRoadmap(hobby: string): HobbyRoadmap {
       return {
         progression: i + 1,
         title: skill,
-        description: `Focus on ${skill.toLowerCase()} for ${hobbyLower}. This step builds on previous progress and prepares you for the next stage.`,
+        description: `Focus on ${skill.toLowerCase()}. This step builds on previous progress and prepares you for the next stage.`,
         resources: [
           {
             type: "youtube" as const,
@@ -122,9 +244,9 @@ function generateMockRoadmap(hobby: string): HobbyRoadmap {
             description: `Hands-on practice to build muscle memory for this specific skill.`,
             estimatedTime: "20 min",
           },
-      ],
-      completed: false,
-    };
+        ],
+        completed: false,
+      };
     });
 
   const levels: Level[] = [
@@ -133,7 +255,7 @@ function generateMockRoadmap(hobby: string): HobbyRoadmap {
       weeks: [1, 2, 3, 4].map((weekNum) => ({
         weekNumber: weekNum,
         theme: `Week ${weekNum}: ${weekNum === 1 ? "Getting Started" : weekNum === 2 ? "Building Foundation" : weekNum === 3 ? "Developing Skills" : "First Milestone Project"}`,
-        dailyTasks: createTasks(beginnerSkills, "Beginner"),
+        dailyTasks: createTasks((selectedSkills as { beginner: string[] }).beginner, "Beginner"),
       })),
     },
     {
@@ -141,7 +263,7 @@ function generateMockRoadmap(hobby: string): HobbyRoadmap {
       weeks: [5, 6, 7, 8].map((weekNum) => ({
         weekNumber: weekNum,
         theme: `Week ${weekNum}: ${weekNum === 5 ? "Expanding Techniques" : weekNum === 6 ? "Style Development" : weekNum === 7 ? "Complex Projects" : "Intermediate Showcase"}`,
-        dailyTasks: createTasks(intermediateSkills, "Intermediate"),
+        dailyTasks: createTasks((selectedSkills as { intermediate: string[] }).intermediate, "Intermediate"),
       })),
     },
     {
@@ -149,7 +271,7 @@ function generateMockRoadmap(hobby: string): HobbyRoadmap {
       weeks: [9, 10, 11, 12].map((weekNum) => ({
         weekNumber: weekNum,
         theme: `Week ${weekNum}: ${weekNum === 9 ? "Advanced Techniques" : weekNum === 10 ? "Personal Style" : weekNum === 11 ? "Portfolio Building" : "Mastery Project"}`,
-        dailyTasks: createTasks(proSkills, "Pro"),
+        dailyTasks: createTasks((selectedSkills as { pro: string[] }).pro, "Pro"),
       })),
     },
   ];

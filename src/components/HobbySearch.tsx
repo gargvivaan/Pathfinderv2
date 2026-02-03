@@ -42,17 +42,18 @@ export function HobbySearch() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!hobby.trim()) return;
-    
+
     setIsLoading(true);
     try {
+      const storedApiKey = typeof window !== "undefined" ? localStorage.getItem("pathfinder-api-key") : null;
       const response = await fetch("/api/hobby/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ hobby: hobby.trim(), level: level || undefined }),
+        body: JSON.stringify({ hobby: hobby.trim(), level: level || undefined, apiKey: storedApiKey }),
       });
-      
+
       if (!response.ok) throw new Error("Generation failed");
-      
+
       const data = (await response.json()) as HobbyRoadmap;
       saveHobbyRoadmap(data);
       router.push(`/hobby/${data.id}`);
@@ -66,7 +67,7 @@ export function HobbySearch() {
     <Card className="group relative overflow-hidden border-border/60 bg-card/80 backdrop-blur-sm transition-smooth hover:border-primary/30">
       {/* Decorative gradient */}
       <div className="absolute -right-20 -top-20 h-40 w-40 rounded-full bg-primary/10 blur-3xl transition-all duration-500 group-hover:bg-primary/20" />
-      
+
       <CardHeader className="relative">
         <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 ring-1 ring-primary/20">
           <BookOpen className="h-5 w-5 text-primary" />
@@ -76,7 +77,7 @@ export function HobbySearch() {
           Generate a structured roadmap with daily practice tasks and curated resources.
         </CardDescription>
       </CardHeader>
-      
+
       <CardContent className="relative">
         <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
           <div className="space-y-2">

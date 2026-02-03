@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { HobbySearch } from "@/components/HobbySearch";
 import { WorkoutForm } from "@/components/WorkoutForm";
-import { Compass, LayoutDashboard, Sparkles, Target, Zap } from "lucide-react";
+import { Compass, LayoutDashboard, Settings, Sparkles, Target, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function Home() {
@@ -16,12 +16,19 @@ export default function Home() {
             </div>
             <span className="text-lg font-semibold tracking-tight">Pathfinder</span>
           </div>
-          <Button asChild variant="secondary" size="sm" className="gap-2">
-            <Link href="/dashboard">
-              <LayoutDashboard className="h-4 w-4" />
-              Dashboard
-            </Link>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/settings">
+                <Settings className="h-4 w-4" />
+              </Link>
+            </Button>
+            <Button asChild variant="secondary" size="sm" className="gap-2">
+              <Link href="/dashboard">
+                <LayoutDashboard className="h-4 w-4" />
+                Dashboard
+              </Link>
+            </Button>
+          </div>
         </div>
       </nav>
 
@@ -32,7 +39,7 @@ export default function Home() {
             <Sparkles className="h-4 w-4" />
             AI-powered learning & training
           </div>
-          
+
           <div className="space-y-4">
             <h1 className="text-4xl font-bold tracking-tight md:text-6xl lg:text-7xl">
               Master any hobby.
@@ -40,7 +47,7 @@ export default function Home() {
               <span className="gradient-text">Train smarter.</span>
             </h1>
             <p className="mx-auto max-w-2xl text-lg text-muted-foreground md:text-xl">
-              Pathfinder uses AI to design structured learning roadmaps and 
+              Pathfinder uses AI to design structured learning roadmaps and
               equipment-aware workout plans tailored to your goals.
             </p>
           </div>
@@ -81,7 +88,7 @@ export default function Home() {
               Built for people who want to learn faster and train better.
             </p>
           </div>
-          
+
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[
               {
