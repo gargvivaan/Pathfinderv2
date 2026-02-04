@@ -28,7 +28,7 @@ export async function generateWithGemini<T>(
     const genAI = new GoogleGenerativeAI(options.apiKey);
 
     const model = genAI.getGenerativeModel({
-      model: "gemini-1.5-flash",
+      model: "gemini-pro",
       systemInstruction: systemPrompt
     });
 
