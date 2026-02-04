@@ -2,7 +2,7 @@
 
 ## Architecture Overview
 
-```mermaid
+```mermaid!!
 graph TD
     User[User Interface]
     HobbySearch[Hobby Search Module]
